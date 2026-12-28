@@ -1,0 +1,22 @@
+PASTA DE MODELOS 3D (.STL) — HOUSE 3D
+======================================
+
+Para que cada raça de cachorro apareça em 3D real no Laboratório 3D do site,
+baixe os arquivos .STL gratuitos (ex.: Printables, Thingiverse ou MakerWorld)
+e salve nesta pasta com os nomes exatos abaixo:
+
+  - bulldog-frances.stl
+  - golden-retriever.stl
+  - salsicha.stl
+  - poodle.stl
+  - husky-siberiano.stl
+  - pug.stl
+  - shih-tzu.stl
+  - vira-lata-caramelo.stl
+
+DICA IMPORTANTE:
+- Quando o site estiver hospedado (Vercel, Netlify, GitHub Pages ou servidor local),
+  o carregamento automático da pasta modelos/ funciona direto ao clicar em cada raça.
+- Se estiver abrindo o arquivo HTML diretamente pelo Windows (file:///), o navegador
+  bloqueia leitura automática de arquivos locais por segurança: nesse caso, basta
+  clicar no botão "Carregar .STL desta raça" no próprio Laboratório 3D.

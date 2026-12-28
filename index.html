@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>House 3D — Impressão 3D Sob Encomenda</title>
+<meta name="claude:search" content="Site de uma loja de itens feitos em impressora 3D, em preto, branco e verde-limão. Tem uma peça 3D animada sendo impressa, catálogo com filtros, carrinho, configurador de peças personalizadas e laboratório 3D paramétrico.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+  <b>HOUSE <span style="color:var(--l)">3D</span></b>
+  <div class="abas">
+    <a href="#inicio">Início</a>
+    <a href="#loja">Loja</a>
+    <a href="#sob-medida">Sob medida</a>
+    <a href="#laboratorio">Laboratório 3D</a>
+    <a href="#sobre">Como funciona</a>
+    <a href="#duvidas">Dúvidas</a>
+  </div>
+  <button class="btn" id="abrir">Carrinho (<span id="qtd">0</span>)</button>
+</nav>
+
+<!-- ===================== INÍCIO ===================== -->
+<header class="hero" data-aba="inicio">
+  <div>
+    <h1>Sua ideia ganha forma em 3D.</h1>
+    <p>Decoração, acessórios, protótipos e peças sob medida feitas em impressora 3D com precisão e acabamento impecável.</p>
+    <a class="btn" href="#loja">Ver produtos</a>
+    <a class="btn ghost" href="#laboratorio">Abrir Laboratório 3D</a>
+  </div>
+  <canvas id="cena" aria-label="Peça 3D com líquido; arraste para agitar"></canvas>
+  <span id="pct">Arraste para agitar</span>
+</header>
+
+<div class="faixa" data-aba="inicio" aria-hidden="true"><div id="faixa"></div></div>
+
+<section data-aba="inicio" class="numeros">
+  <div class="numeros-grid">
+    <div class="num-card"><strong>+650</strong><span>Peças impressas sob demanda em todo o Brasil</span></div>
+    <div class="num-card"><strong>0,12 mm</strong><span>Precisão de camada para detalhes limpos e definidos</span></div>
+    <div class="num-card"><strong>15+ cores</strong><span>Filamentos foscos, metálicos Silk, translúcidos e bicolores</span></div>
+    <div class="num-card"><strong>100% seu</strong><span>Personalize texto, dimensões, formato ou envie seu arquivo</span></div>
+  </div>
+</section>
+
+<section data-aba="inicio" class="monte">
+  <div class="monte-header">
+    <span class="tag">Personalizador em tempo real</span>
+    <h2>Monte sua peça agora</h2>
+    <p>Escolha o modelo, adicione texto e ícone, combine cores, acabamento e relevo — veja o resultado na hora.</p>
+  </div>
+
+  <div class="filtros" id="tipos"></div>
+
+  <div class="monte-grid">
+    <div class="monte-preview-col">
+      <div class="palco" id="palco">
+        <div class="palco-badges">
+          <span class="palco-badge" id="badge-tipo">Chaveiro</span>
+          <span class="palco-badge">Medida aprox.: <b id="badge-dim">7 × 3 cm</b></span>
+        </div>
+        <canvas id="monte-3d" aria-label="Prévia 3D da sua peça personalizada; arraste para girar"></canvas>
+        <span class="palco-dica">Arraste para girar 360°</span>
+        <div class="palco-ctrl">
+          <button type="button" id="pausa-chave">Pausar giro</button>
+          <button type="button" id="aleatorio-chave">Aleatório</button>
+        </div>
+      </div>
+
+      <div class="monte-resumo">
+        <div class="monte-preco">
+          <span>Estimativa da peça personalizada</span>
+          <strong id="preco-monte">R$ 19,90</strong>
+        </div>
+        <div class="monte-acoes">
+          <button class="btn ghost" id="add-monte">Adicionar ao carrinho</button>
+          <button class="btn" id="quero">Pedir no WhatsApp</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="monte-painel">
+      <div class="monte-tabs" id="monte-tabs" role="tablist">
+        <button type="button" role="tab" data-pane="pane-conteudo" aria-selected="true">1. Texto & Logo</button>
+        <button type="button" role="tab" data-pane="pane-cores" aria-selected="false">2. Cores & Material</button>
+        <button type="button" role="tab" data-pane="pane-estilo" aria-selected="false">3. Estilo & Tamanho</button>
+      </div>
+
+      <!-- Passo 1: Texto, Logo e Ícone -->
+      <div class="monte-pane" id="pane-conteudo">
+        <label style="margin:0">Nome ou frase <span style="color:var(--g);font-weight:400">(opcional — deixe vazio para usar só a logo)</span>
+          <input id="texto" maxlength="18" value="HOUSE 3D" placeholder="Digite seu texto ou deixe vazio...">
+        </label>
+
+        <div class="logo-box" id="logo-drop">
+          <div class="logo-box-topo">
+            <div>
+              <strong>Colocar sua logo na peça</strong>
+              <span>Arraste ou carregue PNG, SVG ou JPG para aplicar no chaveiro, caneca, porta-copos e mais.</span>
+            </div>
+          </div>
+          <div class="logo-btns">
+            <label class="logo-upload-btn" style="margin:0">
+              Carregar minha logo
+              <input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+            </label>
+            <button type="button" class="logo-sec-btn" id="logo-demo">Testar logo exemplo</button>
+          </div>
+          <div class="logo-ativo" id="logo-ativo" hidden>
+            <div class="logo-preview-bar">
+              <img id="logo-thumb" alt="Miniatura da logo">
+              <span id="logo-nome"></span>
+              <button type="button" id="logo-remover">Remover</button>
+            </div>
+            <div class="painel-row">
+              <label>Posição da logo
+                <select id="logo-pos">
+                  <option value="cima" selected>Acima do texto</option>
+                  <option value="lado">Ao lado do texto</option>
+                  <option value="so">Somente a logo</option>
+                </select>
+              </label>
+              <label>Estilo da logo
+                <select id="logo-estilo">
+                  <option value="orig" selected>Cores originais</option>
+                  <option value="relevo">Alto-relevo 3D</option>
+                  <option value="mono">Monocromático claro</option>
+                </select>
+              </label>
+            </div>
+            <div class="slider-item">
+              <label>Tamanho da logo <output id="v-logo-sz">64%</output></label>
+              <input type="range" id="logo-sz" min="35" max="100" step="5" value="65">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <strong style="font-size:.88rem">Ou escolha um ícone pronto</strong>
+          <div class="icones-grid" id="icones"></div>
+        </div>
+      </div>
+
+      <!-- Passo 2: Cores & Material -->
+      <div class="monte-pane" id="pane-cores" hidden>
+        <div>
+          <div class="cores-header">
+            <strong>Cor principal (relevo / detalhes)</strong>
+            <span id="nomecor">Verde-limão</span>
+          </div>
+          <div class="cores" id="cores"></div>
+          <div class="cor-livre-wrap">
+            <input type="color" id="livre" value="#c6ff00" aria-label="Escolher outra cor">
+            <span>Ou escolha qualquer tom personalizado.</span>
+          </div>
+        </div>
+
+        <div class="painel-row">
+          <label>Cor da base / corpo
+            <select id="base-cor">
+              <option value="#111111">Preto fosco</option>
+              <option value="#f4f4f4">Branco puro</option>
+              <option value="#262626">Grafite escuro</option>
+              <option value="#132200">Verde escuro</option>
+            </select>
+          </label>
+          <label>Acabamento / Material
+            <select id="acabamento">
+              <option value="padrao">PLA Fosco (Padrão)</option>
+              <option value="silk">Silk Metálico (+R$ 6)</option>
+              <option value="trans">Translúcido (+R$ 5)</option>
+              <option value="bicolor">Bicolor Invertido (+R$ 8)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Passo 3: Estilo & Tamanho -->
+      <div class="monte-pane" id="pane-estilo" hidden>
+        <div class="painel-row">
+          <label>Estilo da letra
+            <select id="letra">
+              <option value="Unbounded, sans-serif">Moderna</option>
+              <option value="Georgia, serif">Clássica</option>
+              <option value="cursive">Manuscrita</option>
+              <option value="monospace">Técnica</option>
+              <option value="Manrope, sans-serif">Clean / Geométrica</option>
+            </select>
+          </label>
+          <label>Tamanho da peça
+            <select id="tam">
+              <option value="0">Pequeno (P)</option>
+              <option value="1" selected>Médio (M)</option>
+              <option value="2">Grande (G)</option>
+              <option value="3">Extra Grande (GG)</option>
+            </select>
+          </label>
+        </div>
+
+        <label style="margin:0">Profundidade do relevo 3D
+          <select id="relevo">
+            <option value="3">Baixo (sutil)</option>
+            <option value="5" selected>Médio (3D clássico)</option>
+            <option value="8">Alto (super destaque)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-aba="inicio" class="vitrine">
+  <span class="tag">Catálogo em 360°</span>
+  <h2>Gire pela vitrine</h2>
+  <p class="subtitulo" style="margin-inline:auto">Arraste para girar os modelos prontos ou clique em qualquer peça para ir direto à loja.</p>
+  <div class="cena3d" id="cena3d"><div class="roda" id="roda"></div></div>
+  <button class="btn ghost" id="pausa">Pausar vitrine</button>
+</section>
+
+<section data-aba="inicio">
+  <span class="tag">Materiais & Qualidade</span>
+  <h2>Filamentos para cada uso</h2>
+  <p class="subtitulo">Escolhemos o material ideal conforme a finalidade da sua peça — da decoração minimalista ao suporte resistente do dia a dia.</p>
+  <div class="materiais-grid">
+    <article class="mat-card">
+      <span class="mat-badge">Mais usado</span>
+      <h3>PLA Ecológico</h3>
+      <p>Biodegradável, rígido e com acabamento super limpo. Ideal para decoração, chaveiros, placas e itens de setup.</p>
+      <div class="mat-specs"><span>Acabamento: Fosco/Satin</span><span>Uso: Interno</span></div>
+    </article>
+    <article class="mat-card">
+      <span class="mat-badge">Brilho premium</span>
+      <h3>PLA Silk Metálico</h3>
+      <p>Efeito acetinado que reflete a luz nas curvas e camadas. Perfeito para vasos, troféus, luminárias e presentes.</p>
+      <div class="mat-specs"><span>Acabamento: Metálico</span><span>Uso: Destaque</span></div>
+    </article>
+    <article class="mat-card">
+      <span class="mat-badge">Alta resistência</span>
+      <h3>PETG Técnico</h3>
+      <p>Maior resistência mecânica, impacto e calor. Recomendado para suportes pesados, peças de reposição e uso externo.</p>
+      <div class="mat-specs"><span>Acabamento: Brilhante</span><span>Uso: Funcional</span></div>
+    </article>
+    <article class="mat-card">
+      <span class="mat-badge">Ultra detalhe</span>
+      <h3>Resina HD</h3>
+      <p>Camadas quase invisíveis para miniaturas, colecionáveis, peças delicadas e protótipos de alta precisão.</p>
+      <div class="mat-specs"><span>Precisão: 0,05 mm</span><span>Uso: Miniaturas</span></div>
+    </article>
+  </div>
+</section>
+
+<section data-aba="inicio" class="nasce">
+  <div>
+    <span class="tag">Processo aditivo</span>
+    <h2>Veja uma peça nascer</h2>
+    <p style="color:#ccc;max-width:480px">A impressora deposita o material fundido em camadas finíssimas, uma sobre a outra, transformando um arquivo digital em um objeto real sem desperdício.</p>
+    <div style="margin-top:24px"><a class="btn ghost" href="#sobre">Entender como funciona</a></div>
+  </div>
+  <div class="torre" id="torre" aria-hidden="true"></div>
+</section>
+
+<div data-aba="inicio" class="gigante" aria-hidden="true">
+  <p>
+    <span>imagine <i class="sep">●</i> modele <i class="sep">●</i> imprima <i class="sep">●</i></span>
+    <span>imagine <i class="sep">●</i> modele <i class="sep">●</i> imprima <i class="sep">●</i></span>
+    <span>imagine <i class="sep">●</i> modele <i class="sep">●</i> imprima <i class="sep">●</i></span>
+    <span>imagine <i class="sep">●</i> modele <i class="sep">●</i> imprima <i class="sep">●</i></span>
+  </p>
+  <p>
+    <span>sua ideia, nossa criação <i class="sep">●</i> house 3D <i class="sep">●</i></span>
+    <span>sua ideia, nossa criação <i class="sep">●</i> house 3D <i class="sep">●</i></span>
+    <span>sua ideia, nossa criação <i class="sep">●</i> house 3D <i class="sep">●</i></span>
+    <span>sua ideia, nossa criação <i class="sep">●</i> house 3D <i class="sep">●</i></span>
+  </p>
+</div>
+
+<section data-aba="inicio">
+  <span class="tag">Aplicações</span>
+  <h2>Ideias que viram objeto</h2>
+  <p class="subtitulo">Explore as categorias e veja como a impressão 3D vai da decoração ao reparo técnico.</p>
+  <div class="ideias-wrap">
+    <div class="ideias-lista" id="ideias-lista" role="tablist"></div>
+    <div class="ideia-palco" id="ideia-palco">
+      <div class="ideia-art" id="ideia-art" aria-hidden="true"></div>
+      <h3 id="ideia-titulo">Para a casa</h3>
+      <p id="ideia-desc"></p>
+      <a class="btn sm" id="ideia-cta" href="#loja">Ver decoração</a>
+    </div>
+  </div>
+</section>
+
+<section data-aba="inicio">
+  <div class="duo">
+    <div class="cartaz">
+      <span class="tag">Destaque da semana</span>
+      <h3>Crie no Laboratório 3D</h3>
+      <strong>12+ FORMAS</strong>
+      <p>Desenhe vasos, engrenagens, cristais, suportes e esculturas em 3D direto no navegador — e ainda baixe o arquivo STL ou peça orçamento na hora.</p>
+      <a class="btn" href="#laboratorio">Testar Laboratório 3D</a>
+    </div>
+    <div class="cartaz">
+      <span class="tag">Pedidos em quantidade</span>
+      <h3>Brindes & Empresas</h3>
+      <strong>ATÉ 25% OFF</strong>
+      <p>Precisa de chaveiros com logo, placas de mesa ou displays para sua equipe ou evento? Fazemos lotes sob encomenda com condições especiais.</p>
+      <a class="btn ghost" href="#sob-medida">Solicitar orçamento</a>
+    </div>
+  </div>
+</section>
+
+<section data-aba="inicio">
+  <span class="tag">Quem já imprimiu</span>
+  <h2>Avaliações de clientes</h2>
+  <div class="depo-grid">
+    <article class="depo-card">
+      <div class="depo-estrelas" aria-label="5 de 5 estrelas">★★★★★</div>
+      <p>"Pedi um suporte de headset e uma placa com o nome do meu canal. O acabamento ficou limpo demais e a cor verde-limão deu outra cara pro meu setup."</p>
+      <div class="depo-autor"><b>Lucas M.</b><span>Setup & Placa</span></div>
+    </article>
+    <article class="depo-card">
+      <div class="depo-estrelas" aria-label="5 de 5 estrelas">★★★★★</div>
+      <p>"Quebrou uma engrenagem antiga de um equipamento aqui em casa. Mandei as medidas no WhatsApp, modelaram rapidinho e encaixou perfeitamente."</p>
+      <div class="depo-autor"><b>Renata S.</b><span>Peça sob medida</span></div>
+    </article>
+    <article class="depo-card">
+      <div class="depo-estrelas" aria-label="5 de 5 estrelas">★★★★★</div>
+      <p>"Encomendei 30 chaveiros com o logo da minha cafeteria. Chegaram super bem embalados, todos idênticos e no prazo combinado."</p>
+      <div class="depo-autor"><b>Thiago R.</b><span>Lote corporativo</span></div>
+    </article>
+  </div>
+</section>
+
+<section data-aba="inicio" class="insta">
+  <h2>Siga a House 3D no Instagram</h2>
+  <p style="color:var(--g)">Acompanhe peças personalizadas, bastidores e novidades em <b style="color:var(--w)">@house3.d</b>.</p>
+  <div class="posts" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <a class="btn ig" target="_blank" rel="noopener">Seguir @house3.d</a>
+</section>
+
+<section data-aba="inicio" class="chamada">
+  <h2>Tem uma ideia na cabeça?</h2>
+  <p>Descreva a peça ou envie sua referência direto pelo WhatsApp.</p>
+  <a class="btn" href="#sob-medida">Pedir sob medida</a>
+</section>
+
+<!-- ===================== LOJA ===================== -->
+<section id="loja" data-aba="loja">
+  <span class="tag">Pronto para imprimir</span>
+  <h2>Produtos</h2>
+  <p class="subtitulo">Escolha entre nossos modelos prontos. Todos podem ser produzidos na cor que você preferir.</p>
+  <div class="filtros" id="filtros"></div>
+  <div class="grade" id="grade"></div>
+</section>
+
+<!-- ===================== COMO FUNCIONA ===================== -->
+<div data-aba="sobre">
+  <section class="claro">
+    <span class="tag">Passo a passo</span>
+    <h2>Do arquivo à sua porta</h2>
+    <p class="subtitulo">Um processo simples, transparente e acompanhado de perto — do primeiro rascunho até a peça pronta nas suas mãos.</p>
+    <ol class="passos-grid">
+      <li>
+        <div class="passo-topo"><span class="passo-num">01</span><span class="passo-tempo">2 min</span></div>
+        <h3>Você escolhe ou cria</h3>
+        <p>Selecione um item da Loja, personalize no Monte sua peça, desenhe no Laboratório 3D ou envie sua ideia/arquivo (.STL, .OBJ, .3MF) pelo WhatsApp.</p>
+      </li>
+      <li>
+        <div class="passo-topo"><span class="passo-num">02</span><span class="passo-tempo">Mesmo dia</span></div>
+        <h3>Ajuste e orçamento</h3>
+        <p>Validamos dimensões, cor, material (PLA, Silk, PETG ou Resina) e enviamos uma prévia digital com prazo e valor fechados antes de imprimir.</p>
+      </li>
+      <li>
+        <div class="passo-topo"><span class="passo-num">03</span><span class="passo-tempo">1 a 3 dias</span></div>
+        <h3>Impressão e acabamento</h3>
+        <p>Sua peça é impressa camada por camada em impressoras calibradas, passa por remoção de suportes, acabamento manual e inspeção de qualidade.</p>
+      </li>
+      <li>
+        <div class="passo-topo"><span class="passo-num">04</span><span class="passo-tempo">Envio rastreado</span></div>
+        <h3>Foto final e entrega</h3>
+        <p>Enviamos foto da peça pronta para sua aprovação, embalamos com proteção reforçada e despachamos para todo o Brasil ou liberamos para retirada.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <span class="tag">3 formas de começar</span>
+    <h2>Como enviar seu pedido</h2>
+    <p class="subtitulo">Você não precisa saber modelar em 3D. Escolha o caminho mais fácil para o que você precisa hoje.</p>
+    <div class="caminhos-grid">
+      <article class="caminho-card">
+        <h3>1. Modelos prontos da Loja</h3>
+        <p>Adicione vasos, luminárias, suportes e presentes ao carrinho e finalize o pedido direto no WhatsApp.</p>
+        <a class="btn sm" href="#loja">Ir para a Loja</a>
+      </article>
+      <article class="caminho-card">
+        <h3>2. Crie agora no site</h3>
+        <p>Use o <b>Monte sua peça</b> para itens com nome ou o <b>Laboratório 3D</b> para esculpir formas paramétricas em tempo real.</p>
+        <a class="btn sm" href="#laboratorio">Abrir Laboratório 3D</a>
+      </article>
+      <article class="caminho-card">
+        <h3>3. Arquivo pronto ou ideia</h3>
+        <p>Já baixou um arquivo no Printables/Thingiverse ou tem só uma foto/desenho no papel? Envie para nós na aba Sob medida.</p>
+        <a class="btn sm ghost" href="#sob-medida">Pedir sob medida</a>
+      </article>
+    </div>
+  </section>
+
+  <section style="padding-top:20px">
+    <span class="tag">Capacidade técnica</span>
+    <h2>Especificações de impressão</h2>
+    <div class="specs-grid">
+      <div class="spec-box">
+        <span>Área máxima de impressão</span>
+        <strong>25 × 25 × 25 cm</strong>
+        <p>Peças maiores podem ser divididas em encaixes discretos e montadas.</p>
+      </div>
+      <div class="spec-box">
+        <span>Altura de camada</span>
+        <strong>0,12 a 0,20 mm</strong>
+        <p>Equilíbrio ideal entre acabamento liso e resistência estrutural.</p>
+      </div>
+      <div class="spec-box">
+        <span>Formatos aceitos</span>
+        <strong>STL · 3MF · OBJ</strong>
+        <p>Também aceitamos STEP, fotos com medidas ou rascunhos simples.</p>
+      </div>
+      <div class="spec-box">
+        <span>Materiais disponíveis</span>
+        <strong>PLA · Silk · PETG</strong>
+        <p>Mais de 15 cores em estoque, além de Resina HD para miniaturas.</p>
+      </div>
+    </div>
+
+    <div class="garantias-grid">
+      <div class="garantia">
+        <h3>Revisão antes do envio</h3>
+        <p>Você recebe foto real da peça finalizada antes de postarmos. Só enviamos quando estiver aprovada.</p>
+      </div>
+      <div class="garantia">
+        <h3>Embalagem segura</h3>
+        <p>Proteção reforçada com plástico bolha e caixa sob medida para chegar intacta em qualquer lugar.</p>
+      </div>
+      <div class="garantia">
+        <h3>Sem pedido mínimo</h3>
+        <p>Imprimimos desde 1 peça única exclusiva até grandes lotes de brindes personalizados.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== SOB MEDIDA ===================== -->
+<section id="sob-medida" data-aba="sob-medida">
+  <form class="pedido" id="form">
+    <span class="tag">Projeto exclusivo</span>
+    <h2>Peça sob medida</h2>
+    <p class="subtitulo">Conte o que você quer criar ou consertar. Depois de enviar, você pode anexar fotos ou arquivos 3D direto no WhatsApp.</p>
+    <label>Seu nome<input id="nome" required placeholder="Como podemos te chamar?"></label>
+    <label>Cor desejada<select id="cor"></select></label>
+    <label>Material preferido
+      <select id="mat-pedido">
+        <option>Não sei ainda (me ajude a escolher)</option>
+        <option>PLA Fosco (Decoração / Uso geral)</option>
+        <option>PLA Silk (Acabamento metálico)</option>
+        <option>PETG (Alta resistência)</option>
+        <option>Resina HD (Miniaturas / Detalhes)</option>
+      </select>
+    </label>
+    <label>O que você quer imprimir? (medidas aproximadas, uso, quantidade)
+      <textarea id="ideia" rows="4" required placeholder="Ex: Suporte para 2 controles de videogame com 15 cm de largura..."></textarea>
+    </label>
+    <button class="btn">Enviar pelo WhatsApp</button>
+  </form>
+</section>
+
+<!-- ===================== LABORATÓRIO 3D ===================== -->
+<section data-aba="laboratorio" style="padding-top:42px">
+  <div class="lab-topbar">
+    <div>
+      <span class="tag">Estúdio 3D interativo</span>
+      <h2>Laboratório 3D</h2>
+      <p>Escolha uma categoria, personalize em tempo real, simule a impressão na tela, baixe o STL ou peça orçamento.</p>
+    </div>
+    <div class="lab-cats" id="lab-cats">
+      <button type="button" class="btn" data-cat="reais" aria-pressed="true">Objetos reais</button>
+      <button type="button" class="btn" data-cat="pets" aria-pressed="false">Pets & .STL</button>
+      <button type="button" class="btn" data-cat="arte" aria-pressed="false">Decoração & Arte</button>
+    </div>
+  </div>
+
+  <div class="lab-layout">
+    <div class="lab-viewport-col">
+      <div class="lab-canvas-wrap">
+        <div class="lab-hud-top">
+          <span class="lab-pill" id="lab-modelo-badge">Modelo: <b>Caneca / Copo</b></span>
+          <span class="lab-pill" id="lab-status">Arraste para girar · Scroll para zoom</span>
+        </div>
+        <canvas id="lab" aria-label="Sua peça em 3D; arraste para girar"></canvas>
+        <div id="pet-stage" class="pet-stage" hidden>
+          <div class="pet-stage-inner" id="pet-stage-inner">
+            <img id="pet-img" alt="Escultura 3D do pet">
+            <div class="pet-tint" id="pet-tint"></div>
+          </div>
+          <div class="pet-laser" id="pet-laser" hidden></div>
+        </div>
+        <div class="lab-hud-bottom">
+          <div class="lab-cam-btns">
+            <button type="button" id="zoom-in" title="Aproximar">Zoom +</button>
+            <button type="button" id="zoom-out" title="Afastar">Zoom −</button>
+            <button type="button" id="cam-reset" title="Resetar câmera">Resetar vista</button>
+          </div>
+          <div class="lab-cam-btns">
+            <button type="button" id="lab-snap">Foto PNG</button>
+            <button type="button" id="lab-stl">Exportar STL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lab-telemetry">
+        <div class="tele-box"><span>Dimensões aprox.</span><strong id="t-dim">10 × 10 × 17 cm</strong></div>
+        <div class="tele-box"><span>Peso estimado</span><strong id="t-peso">68 g</strong></div>
+        <div class="tele-box"><span>Tempo de impressão</span><strong id="t-tempo">3h 15m</strong></div>
+        <div class="tele-box"><span>Estimativa</span><strong id="t-preco">R$ 54,90</strong></div>
+      </div>
+
+      <div class="lab-action-bar">
+        <div class="lab-actions">
+          <button class="btn sm" id="imprimir">Imprimir na tela</button>
+          <button class="btn sm ghost" id="lab-random">Aleatório</button>
+          <button class="btn sm ghost" id="lab-reset">Resetar</button>
+        </div>
+        <button class="btn sm" id="orcar">Pedir orçamento</button>
+      </div>
+    </div>
+
+    <div class="lab-controls" id="controles">
+      <div class="lab-tabs" id="lab-tabs" role="tablist">
+        <button type="button" role="tab" data-lpane="lpane-forma" aria-selected="true">1. Modelo & Forma</button>
+        <button type="button" role="tab" data-lpane="lpane-visual" aria-selected="false">2. Cor & Acabamento</button>
+      </div>
+
+      <!-- Aba 1: Modelo & Forma -->
+      <div class="lab-pane" id="lpane-forma">
+        <div class="lab-group" id="grp-modelos">
+          <div class="lab-group-title">Escolha o objeto</div>
+          <div class="filtros" id="modelos"></div>
+        </div>
+
+        <!-- Painel exclusivo da seção Pets & Esculturas .STL -->
+        <div class="pet-box" id="pet-panel" hidden>
+          <div>
+            <div class="lab-group-title">Esculturas de Pet por raça (.STL)</div>
+            <div class="pet-racas" id="pet-racas"></div>
+          </div>
+
+          <div class="logo-box" id="stl-drop">
+            <div class="logo-box-topo">
+              <div>
+                <strong id="stl-titulo">Carregar .STL para Bulldog Francês</strong>
+                <span id="stl-dica">Salve o arquivo em <b>modelos/bulldog-frances.stl</b> ou carregue/arraste o .STL aqui.</span>
+              </div>
+            </div>
+            <div class="logo-btns">
+              <label class="logo-upload-btn" style="margin:0">
+                Carregar arquivo .STL
+                <input type="file" id="stl-file" accept=".stl" hidden>
+              </label>
+              <span id="stl-nome" style="font-size:.8rem;color:var(--l);align-self:center;font-weight:700"></span>
+            </div>
+          </div>
+
+          <div>
+            <div class="lab-group-title">Acessórios 3D prontos para Pets</div>
+            <div class="pet-racas" id="pet-acessorios"></div>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-item">
+              <label>Tamanho <output id="v-pet-tam">1.0</output></label>
+              <input type="range" id="pet-tam" min="0.7" max="1.45" step="0.05" value="1.0">
+            </div>
+            <div class="slider-item">
+              <label>Altura / Proporção <output id="v-pet-rob">1.0</output></label>
+              <input type="range" id="pet-rob" min="0.7" max="1.35" step="0.05" value="1.0">
+            </div>
+          </div>
+          <div class="checks-row">
+            <label><input type="checkbox" id="pet-autoprint" checked> Imprimir ao selecionar</label>
+          </div>
+        </div>
+
+        <div class="lab-group" id="grp-dim">
+          <div class="lab-group-title">Dimensões & Silhueta</div>
+          <div class="sliders-grid">
+            <div class="slider-item">
+              <label>Altura <output id="v-alt">3.4</output></label>
+              <input type="range" id="alt" min="0.8" max="5" step="0.1" value="3.4">
+            </div>
+            <div class="slider-item">
+              <label>Largura / Raio <output id="v-lar">1.0</output></label>
+              <input type="range" id="lar" min="0.5" max="2.0" step="0.05" value="1.0">
+            </div>
+            <div class="slider-item">
+              <label>Abertura topo <output id="v-top">1.0</output></label>
+              <input type="range" id="top" min="0.3" max="1.8" step="0.05" value="1.0">
+            </div>
+            <div class="slider-item">
+              <label>Largura base <output id="v-bas">1.0</output></label>
+              <input type="range" id="bas" min="0.3" max="1.8" step="0.05" value="1.0">
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-group" id="grp-esc">
+          <div class="lab-group-title">Escultura, Relevo & Textura</div>
+          <div class="sliders-grid">
+            <div class="slider-item">
+              <label>Torção <output id="v-tor">0.8</output></label>
+              <input type="range" id="tor" min="-4" max="4" step="0.1" value="0.8">
+            </div>
+            <div class="slider-item">
+              <label>Curva / Bojo <output id="v-cur">0.35</output></label>
+              <input type="range" id="cur" min="-0.6" max="0.9" step="0.05" value="0.35">
+            </div>
+            <div class="slider-item">
+              <label>Gomos / Dentes <output id="v-gom">8</output></label>
+              <input type="range" id="gom" min="3" max="24" step="1" value="8">
+            </div>
+            <div class="slider-item">
+              <label>Relevo dos gomos <output id="v-amp">0.12</output></label>
+              <input type="range" id="amp" min="0" max="0.45" step="0.02" value="0.12">
+            </div>
+            <div class="slider-item">
+              <label>Ondas verticais <output id="v-ond">0</output></label>
+              <input type="range" id="ond" min="0" max="14" step="1" value="0">
+            </div>
+            <div class="slider-item">
+              <label>Furo / Espessura <output id="v-esp">0.4</output></label>
+              <input type="range" id="esp" min="0.15" max="0.85" step="0.05" value="0.4">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Aba 2: Cor, Material & Visualização -->
+      <div class="lab-pane" id="lpane-visual" hidden>
+        <div class="painel-row">
+          <label>Acabamento
+            <select id="lab-acab">
+              <option value="pla">PLA Fosco</option>
+              <option value="silk">Silk Metálico</option>
+              <option value="petg">PETG Brilhante</option>
+              <option value="trans">Translúcido</option>
+            </select>
+          </label>
+          <label>Cor personalizada
+            <input type="color" id="lab-cor-livre" value="#c6ff00" style="height:46px;padding:4px">
+          </label>
+        </div>
+        <div>
+          <div class="lab-group-title">Cores de filamento</div>
+          <div class="cores" id="lab-cores"></div>
+        </div>
+        <div class="lab-group">
+          <div class="lab-group-title">Visualização 3D</div>
+          <div class="checks-row">
+            <label><input type="checkbox" id="malha"> Ver malha</label>
+            <label><input type="checkbox" id="facetado" checked> Facetado (Low-poly)</label>
+            <label><input type="checkbox" id="autogiro" checked> Girar automático</label>
+            <label><input type="checkbox" id="vergrade" checked> Mesa de impressão</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== DÚVIDAS ===================== -->
+<section data-aba="duvidas">
+  <span class="tag">Perguntas frequentes</span>
+  <h2>Dúvidas frequentes</h2>
+  <details open><summary>Quanto tempo leva para ficar pronto?</summary><p>Peças do catálogo levam em média de 1 a 3 dias úteis. Projetos sob medida ou lotes maiores têm prazo informado antes de você fechar o pedido.</p></details>
+  <details><summary>Posso escolher a cor e o acabamento?</summary><p>Sim! Trabalhamos com mais de 15 cores em PLA fosco, Silk metálico, translúcido e PETG resistente. Você pode testar combinações na aba Início ou no Laboratório 3D.</p></details>
+  <details><summary>Vocês imprimem minha ideia mesmo sem eu ter o arquivo 3D?</summary><p>Sim. Descreva sua necessidade na aba Sob medida e envie fotos, rascunhos ou medidas pelo WhatsApp que nós modelamos para você.</p></details>
+  <details><summary>Posso exportar e baixar a peça que criei no Laboratório 3D?</summary><p>Sim! Clique em "Exportar STL" no Laboratório 3D para baixar o modelo 3D pronto para fatiamento, ou clique em "Pedir orçamento" para nós imprimirmos para você.</p></details>
+  <details><summary>Como funciona o pagamento e o envio?</summary><p>Combinamos pagamento (Pix ou cartão) e frete pelo WhatsApp ao fechar o pedido. Enviamos para todo o Brasil com código de rastreio.</p></details>
+</section>
+
+<canvas id="fundo" aria-hidden="true"></canvas>
+
+<footer>
+  <span>House 3D — Impressão 3D Sob Encomenda. Feito no Brasil.</span>
+  <a class="ig" target="_blank" rel="noopener" style="color:var(--l);font-weight:700">@house3.d</a>
+</footer>
+
+<aside id="carrinho" aria-label="Carrinho">
+  <h3>Seu carrinho</h3>
+  <div id="lista"></div>
+  <p style="margin:18px 0"><b id="total"></b></p>
+  <button class="btn" id="finalizar">Finalizar no WhatsApp</button>
+  <button class="btn ghost" id="fechar">Fechar</button>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="modelos/pets-data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/monte.js"></script>
+<script src="js/hero3d.js"></script>
+<script src="js/lab3d.js"></script>
+</body>
+</html>
+
