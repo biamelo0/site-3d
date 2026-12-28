@@ -260,19 +260,33 @@ if (!calmo) {
   const pecas = Array.from({ length: 22 }, () => ({
     x: Math.random(), y: Math.random(), r: 12 + Math.random() * 34, v: .15 + Math.random() * .5, a: Math.random() * 6
   }));
+  let fw = 0, fh = 0, fdpr = 1;
+  function ajustaFundo() {
+    const nw = window.innerWidth, nh = window.innerHeight;
+    const ndpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (nw !== fw || nh !== fh || ndpr !== fdpr) {
+      fw = nw; fh = nh; fdpr = ndpr;
+      c.width = Math.floor(fw * fdpr);
+      c.height = Math.floor(fh * fdpr);
+      ctx.setTransform(fdpr, 0, 0, fdpr, 0, 0);
+    }
+  }
   function desenha() {
-    const w = c.width = innerWidth, h = c.height = innerHeight;
-    ctx.strokeStyle = 'rgba(198,255,0,.07)';
+    ajustaFundo();
+    ctx.clearRect(0, 0, fw, fh);
+    const mobile = fw <= 800;
+    ctx.strokeStyle = mobile ? 'rgba(198,255,0,.14)' : 'rgba(198,255,0,.09)';
+    ctx.lineWidth = mobile ? 1.2 : 1;
     pecas.forEach(p => {
       if (!calmo) {
-        p.y -= (p.v * .45) / h;
-        p.x += (p.v * .18) / w;
+        p.y -= (p.v * .45) / Math.max(fh, 1);
+        p.x += (p.v * .18) / Math.max(fw, 1);
         p.a += .0018;
         if (p.y < -.1) p.y = 1.1;
         if (p.x > 1.1) p.x = -.1;
       }
       ctx.save();
-      ctx.translate(p.x * w, p.y * h);
+      ctx.translate(p.x * fw, p.y * fh);
       ctx.rotate(p.a);
       for (let k = 0; k < 3; k++) ctx.strokeRect(-p.r / 2 + k * 6, -p.r / 2 - k * 6, p.r, p.r);
       ctx.restore();

@@ -4,8 +4,8 @@
 (() => {
   try {
     const c = $('cena');
-    const R = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
-    R.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const R = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, powerPreference: 'high-performance', precision: 'highp' });
+    R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
     const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .1, 100);
     cam.position.set(0, 1.6, 9);
     cam.lookAt(0, 0, 0);
@@ -34,6 +34,7 @@
         }
       `,
       fragmentShader: `
+        precision highp float;
         uniform float nivel, tx, tz, t, amp, agito;
         varying vec3 vPos, vNorm, vView;
 
@@ -88,11 +89,11 @@
             vec3 Ntop = normalize(vec3(-dhx, 1.0, -dhz));
 
             float diff = 0.48 + 0.52 * max(dot(Ntop, L1), 0.0);
-            float fresnel = pow(1.0 - max(dot(Ntop, V), 0.0), 3.0);
+            float fresnel = pow(max(1.0 - max(dot(Ntop, V), 0.0), 0.0001), 3.0);
             vec3 H1 = normalize(L1 + V);
-            float spec1 = pow(max(dot(Ntop, H1), 0.0), 96.0);
+            float spec1 = pow(max(dot(Ntop, H1), 0.0001), 96.0);
             vec3 H2 = normalize(L2 + V);
-            float spec2 = pow(max(dot(Ntop, H2), 0.0), 36.0);
+            float spec2 = pow(max(dot(Ntop, H2), 0.0001), 36.0);
 
             // Espuma sutil nas cristas quando agitado
             float crista = smoothstep(0.35, 1.05, waveVal) * (0.18 + agito * 0.65);
@@ -105,21 +106,21 @@
           // Volume submerso visto através do vidro
           vec3 N = normalize(vNorm);
           float NdotV = max(dot(N, V), 0.0);
-          float fresnel = pow(1.0 - NdotV, 2.8);
+          float fresnel = pow(max(1.0 - NdotV, 0.0001), 2.8);
 
           // Absorção Beer-Lambert por profundidade
           float absorb = exp(-depth * 0.85);
           vec3 bodyCol = mix(deepCol, midCol, absorb);
 
           // Subsurface scattering (brilho translúcido quando a luz atravessa)
-          float sss = pow(max(dot(V, -L1 + N * 0.45), 0.0), 3.0) * 0.45;
+          float sss = pow(max(dot(V, -L1 + N * 0.45), 0.0001), 3.0) * 0.45;
           float diff1 = 0.32 + 0.68 * max(dot(N, L1), 0.0);
           float diff2 = 0.22 * max(dot(N, L2), 0.0);
 
           // Cáusticas internas animadas
           float caust = sin(vPos.x * 7.5 + t * 3.1 + sin(vPos.z * 6.0 - t * 2.4))
                       * cos(vPos.y * 6.5 - t * 2.7 + cos(vPos.x * 5.2));
-          caust = pow(max(0.0, caust * 0.5 + 0.5), 3.0) * exp(-depth * 0.65) * 0.26;
+          caust = pow(max(0.0001, caust * 0.5 + 0.5), 3.0) * exp(-depth * 0.65) * 0.26;
 
           // Menisco luminoso na linha d'água
           float menisco = 1.0 - smoothstep(0.0, 0.11, depth);
@@ -130,7 +131,7 @@
 
           // Especular molhado nas paredes internas
           vec3 H1 = normalize(L1 + V);
-          float spec = pow(max(dot(N, H1), 0.0), 80.0) * 0.85;
+          float spec = pow(max(dot(N, H1), 0.0001), 80.0) * 0.85;
 
           vec3 cor = bodyCol * (diff1 + diff2)
                    + topCol * (sss + caust + menisco * 0.42)
@@ -157,15 +158,16 @@
         }
       `,
       fragmentShader: `
+        precision highp float;
         varying vec3 vNorm, vView;
         void main() {
           vec3 N = normalize(vNorm);
           vec3 V = normalize(vView);
           vec3 L1 = normalize(vec3(0.5, 0.85, 0.6));
           vec3 L2 = normalize(vec3(-0.7, -0.2, 0.5));
-          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
-          float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0), 140.0);
-          float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 60.0);
+          float fresnel = pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.4);
+          float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0001), 140.0);
+          float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0001), 60.0);
           vec3 col = mix(vec3(0.88, 1.0, 0.72), vec3(1.0), 0.65) * (fresnel * 0.85)
                    + vec3(1.0) * (spec1 * 1.35 + spec2 * 0.35);
           float alpha = clamp(0.05 + fresnel * 0.48 + spec1 * 0.75 + spec2 * 0.2, 0.0, 0.92);
@@ -203,10 +205,12 @@
       const w = c.clientWidth, h = c.clientHeight, dt = Math.min((ms - antes) / 1000, .03);
       antes = ms;
       if (!w || !h) return;
-      const r = R.getPixelRatio();
+      const r = Math.min(window.devicePixelRatio || 1, 3);
+      if (R.getPixelRatio() !== r) R.setPixelRatio(r);
       if (c.width !== Math.floor(w * r) || c.height !== Math.floor(h * r)) {
         R.setSize(w, h, false);
         cam.aspect = w / h;
+        cam.position.z = cam.aspect < 1.05 ? 9.0 / Math.max(cam.aspect, 0.78) : 9.0;
         cam.updateProjectionMatrix();
       }
       t += dt;
