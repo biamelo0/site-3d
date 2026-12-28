@@ -184,20 +184,27 @@
     S.add(G);
 
     let ant = null, gy = 0, gx = 0, vx = 0, vz = 0, t = 0, antes = 0, agitoSuave = 0;
-    let targetTx = 0, targetTz = 0, sensorAtivo = false, baseBeta = null, ultGamma = null, ultBeta = null;
+    let targetTx = 0, targetTz = 0, sensorRecebido = false, listenersAtivos = false;
+    let baseBeta = null, ultGamma = null, ultBeta = null, ultGx = null, ultGy = null, ultGz = null;
     const pctEl = $('pct');
 
+    function marcarSensorAtivo() {
+      if (sensorRecebido) return;
+      sensorRecebido = true;
+      if (pctEl) {
+        pctEl.classList.remove('sensor-btn');
+        pctEl.textContent = 'Mexa o celular ou arraste';
+      }
+    }
+
     function ativarSensores() {
-      if (sensorAtivo) return;
-      sensorAtivo = true;
-      if (pctEl) pctEl.classList.remove('sensor-btn');
+      if (listenersAtivos) return;
+      listenersAtivos = true;
 
       addEventListener('deviceorientation', e => {
         if (e.gamma == null || e.beta == null) return;
+        marcarSensorAtivo();
         if (baseBeta === null) baseBeta = Math.max(15, Math.min(75, e.beta));
-        if (pctEl && pctEl.textContent !== 'Mexa o celular ou arraste') {
-          pctEl.textContent = 'Mexa o celular ou arraste';
-        }
         const g = Math.max(-60, Math.min(60, e.gamma));
         const b = Math.max(-55, Math.min(55, e.beta - baseBeta));
         // Inclinação contínua do nível do líquido acompanhando a gravidade
@@ -216,49 +223,87 @@
 
       addEventListener('devicemotion', e => {
         const a = e.acceleration;
-        if (!a || (a.x == null && a.y == null && a.z == null)) return;
-        const ax = a.x || 0, ay = a.y || 0, az = a.z || 0;
-        const mag = Math.hypot(ax, ay, az);
-        if (mag > 0.6) {
-          vx = Math.max(-5.5, Math.min(5.5, vx - ax * 0.55));
-          vz = Math.max(-5.5, Math.min(5.5, vz + (az + ay * 0.4) * 0.45));
+        const ag = e.accelerationIncludingGravity;
+        if (a && (a.x != null || a.y != null || a.z != null)) {
+          const ax = a.x || 0, ay = a.y || 0, az = a.z || 0;
+          const mag = Math.hypot(ax, ay, az);
+          if (mag > 0.45) {
+            marcarSensorAtivo();
+            vx = Math.max(-5.5, Math.min(5.5, vx - ax * 0.58));
+            vz = Math.max(-5.5, Math.min(5.5, vz + (az + ay * 0.4) * 0.48));
+          }
+        }
+        // Fallback para aparelhos sem giroscópio dedicado (usa acelerômetro com gravidade)
+        if (ag && ag.x != null && ag.y != null) {
+          const gxNow = ag.x || 0, gyNow = ag.y || 0, gzNow = ag.z || 0;
+          if (ultGx !== null) {
+            const dx = gxNow - ultGx, dy = gyNow - ultGy, dz = gzNow - ultGz;
+            if (Math.hypot(dx, dy, dz) > 0.6) {
+              marcarSensorAtivo();
+              vx = Math.max(-5.5, Math.min(5.5, vx - dx * 0.42));
+              vz = Math.max(-5.5, Math.min(5.5, vz + (dz + dy * 0.35) * 0.38));
+            }
+          }
+          if (ultGamma === null) {
+            targetTx = Math.max(-0.72, Math.min(0.72, (-gxNow / 7.5) * 0.72));
+            targetTz = Math.max(-0.68, Math.min(0.68, ((gzNow + 5.0) / 7.5) * 0.68));
+          }
+          ultGx = gxNow; ultGy = gyNow; ultGz = gzNow;
         }
       }, true);
     }
 
-    // iOS 13+ exige toque do usuário para liberar giroscópio/acelerômetro; Android ativa automático
+    // Sempre registra os listeners imediatamente (funciona direto no Android e em sessões já autorizadas do iOS)
+    if ('DeviceOrientationEvent' in window || 'DeviceMotionEvent' in window) {
+      ativarSensores();
+    }
+
+    // No iPhone (iOS 13+), a Apple exige um toque do usuário para liberar o sensor pela primeira vez
     const precisaPermissao =
       (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') ||
       (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function');
 
+    let pedindoPermissao = false;
     async function pedirPermissaoSensor() {
-      if (sensorAtivo) return;
+      if (sensorRecebido || pedindoPermissao) return;
+      pedindoPermissao = true;
       try {
-        let ok = false;
         if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-          const r1 = await DeviceOrientationEvent.requestPermission();
-          if (r1 === 'granted') ok = true;
+          await DeviceOrientationEvent.requestPermission().catch(() => {});
         }
         if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-          const r2 = await DeviceMotionEvent.requestPermission();
-          if (r2 === 'granted') ok = true;
+          await DeviceMotionEvent.requestPermission().catch(() => {});
         }
-        if (ok) ativarSensores();
-      } catch (_) {}
+        ativarSensores();
+      } finally {
+        pedindoPermissao = false;
+      }
     }
 
     if (precisaPermissao) {
-      if (pctEl) {
-        pctEl.textContent = 'Toque para ativar sensor 3D';
-        pctEl.classList.add('sensor-btn');
-        pctEl.onclick = pedirPermissaoSensor;
-      }
-    } else if ('DeviceOrientationEvent' in window || 'DeviceMotionEvent' in window) {
-      ativarSensores();
+      // Só mostra o aviso se o sensor ainda não começou a enviar dados sozinho
+      setTimeout(() => {
+        if (!sensorRecebido && pctEl) {
+          pctEl.textContent = 'Toque na tela para ativar sensor 3D';
+          pctEl.classList.add('sensor-btn');
+          pctEl.onclick = pedirPermissaoSensor;
+        }
+      }, 350);
+      // Qualquer primeiro toque em qualquer lugar da página já libera o sensor no iOS
+      const onPrimeiroToque = () => {
+        if (sensorRecebido) {
+          removeEventListener('touchend', onPrimeiroToque, true);
+          removeEventListener('click', onPrimeiroToque, true);
+          return;
+        }
+        pedirPermissaoSensor();
+      };
+      addEventListener('touchend', onPrimeiroToque, true);
+      addEventListener('click', onPrimeiroToque, true);
     }
 
     c.onpointerdown = e => {
-      if (precisaPermissao && !sensorAtivo) pedirPermissaoSensor();
+      if (precisaPermissao && !sensorRecebido) pedirPermissaoSensor();
       ant = [e.clientX, e.clientY];
       c.style.cursor = 'grabbing';
       c.setPointerCapture(e.pointerId);
