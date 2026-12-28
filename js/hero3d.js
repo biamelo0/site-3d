@@ -184,7 +184,81 @@
     S.add(G);
 
     let ant = null, gy = 0, gx = 0, vx = 0, vz = 0, t = 0, antes = 0, agitoSuave = 0;
+    let targetTx = 0, targetTz = 0, sensorAtivo = false, baseBeta = null, ultGamma = null, ultBeta = null;
+    const pctEl = $('pct');
+
+    function ativarSensores() {
+      if (sensorAtivo) return;
+      sensorAtivo = true;
+      if (pctEl) pctEl.classList.remove('sensor-btn');
+
+      addEventListener('deviceorientation', e => {
+        if (e.gamma == null || e.beta == null) return;
+        if (baseBeta === null) baseBeta = Math.max(15, Math.min(75, e.beta));
+        if (pctEl && pctEl.textContent !== 'Mexa o celular ou arraste') {
+          pctEl.textContent = 'Mexa o celular ou arraste';
+        }
+        const g = Math.max(-60, Math.min(60, e.gamma));
+        const b = Math.max(-55, Math.min(55, e.beta - baseBeta));
+        // Inclinação contínua do nível do líquido acompanhando a gravidade
+        targetTx = (g / 42) * 0.72;
+        targetTz = (b / 42) * 0.68;
+        // Impulso extra quando vira o celular rápido
+        if (ultGamma !== null) {
+          const dg = Math.max(-18, Math.min(18, g - ultGamma));
+          const db = Math.max(-18, Math.min(18, b - ultBeta));
+          vx = Math.max(-5.5, Math.min(5.5, vx + dg * 0.14));
+          vz = Math.max(-5.5, Math.min(5.5, vz + db * 0.14));
+        }
+        ultGamma = g;
+        ultBeta = b;
+      }, true);
+
+      addEventListener('devicemotion', e => {
+        const a = e.acceleration;
+        if (!a || (a.x == null && a.y == null && a.z == null)) return;
+        const ax = a.x || 0, ay = a.y || 0, az = a.z || 0;
+        const mag = Math.hypot(ax, ay, az);
+        if (mag > 0.6) {
+          vx = Math.max(-5.5, Math.min(5.5, vx - ax * 0.55));
+          vz = Math.max(-5.5, Math.min(5.5, vz + (az + ay * 0.4) * 0.45));
+        }
+      }, true);
+    }
+
+    // iOS 13+ exige toque do usuário para liberar giroscópio/acelerômetro; Android ativa automático
+    const precisaPermissao =
+      (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') ||
+      (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function');
+
+    async function pedirPermissaoSensor() {
+      if (sensorAtivo) return;
+      try {
+        let ok = false;
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const r1 = await DeviceOrientationEvent.requestPermission();
+          if (r1 === 'granted') ok = true;
+        }
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          const r2 = await DeviceMotionEvent.requestPermission();
+          if (r2 === 'granted') ok = true;
+        }
+        if (ok) ativarSensores();
+      } catch (_) {}
+    }
+
+    if (precisaPermissao) {
+      if (pctEl) {
+        pctEl.textContent = 'Toque para ativar sensor 3D';
+        pctEl.classList.add('sensor-btn');
+        pctEl.onclick = pedirPermissaoSensor;
+      }
+    } else if ('DeviceOrientationEvent' in window || 'DeviceMotionEvent' in window) {
+      ativarSensores();
+    }
+
     c.onpointerdown = e => {
+      if (precisaPermissao && !sensorAtivo) pedirPermissaoSensor();
       ant = [e.clientX, e.clientY];
       c.style.cursor = 'grabbing';
       c.setPointerCapture(e.pointerId);
@@ -214,10 +288,10 @@
         cam.updateProjectionMatrix();
       }
       t += dt;
-      // Física de oscilação com amortecimento fluido
-      vx += (-34 * u.tx.value - 1.55 * vx) * dt; u.tx.value += vx * dt;
-      vz += (-34 * u.tz.value - 1.55 * vz) * dt; u.tz.value += vz * dt;
-      const energia = Math.min((Math.abs(vx) + Math.abs(vz)) * 0.22 + (Math.abs(u.tx.value) + Math.abs(u.tz.value)) * 0.35, 1.0);
+      // Física de oscilação com amortecimento fluido (acompanha inclinação do celular)
+      vx += (-34 * (u.tx.value - targetTx) - 1.65 * vx) * dt; u.tx.value += vx * dt;
+      vz += (-34 * (u.tz.value - targetTz) - 1.65 * vz) * dt; u.tz.value += vz * dt;
+      const energia = Math.min((Math.abs(vx) + Math.abs(vz)) * 0.24 + (Math.abs(u.tx.value - targetTx) + Math.abs(u.tz.value - targetTz)) * 0.4, 1.0);
       agitoSuave += (energia - agitoSuave) * Math.min(1, dt * 6);
       u.agito.value = calmo ? 0 : agitoSuave;
       u.amp.value = (calmo ? 0 : .018) + agitoSuave * .12;
